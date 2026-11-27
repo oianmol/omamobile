@@ -62,6 +62,9 @@ alarm_die() { printf '\e[31merror:\e[0m %s\n' "$*" >&2; exit 1; }
 # enabled and its flags: line must contain F, or the container cannot run it.
 alarm_require_binfmt() {
   local node=/proc/sys/fs/binfmt_misc/aarch64-linux
+  # An aarch64 host (an ARM laptop, or Docker Desktop on Apple silicon) runs
+  # the containers natively: no emulator to find
+  [[ $(uname -m) != aarch64 ]] || return 0
   if [[ -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; then
     return 0
   fi
@@ -221,6 +224,12 @@ alarm_build_image() {
     cp "$ALARM_LOCAL_KEY" "$ctx/local.asc"
   fi
   cp "$root/tools/lib/alarm-setup" "$ctx/setup"
+  # ALARM_MIRRORLIST: a pacman mirrorlist for the build image, when the
+  # tarball's default mirror is slow from here (part of the image's hash)
+  if [[ -n ${ALARM_MIRRORLIST:-} ]]; then
+    [[ -f $ALARM_MIRRORLIST ]] || alarm_die "no mirrorlist $ALARM_MIRRORLIST"
+    cp "$ALARM_MIRRORLIST" "$ctx/mirrorlist"
+  fi
   hash=$( (echo "$base $OMARCHY_CHANNEL $(id -u)"; cat "$ctx"/*) | sha256sum | cut -c1-16)
   tag=omamobile-alarm-build:$hash
   if ! docker image inspect "$tag" >/dev/null 2>&1; then

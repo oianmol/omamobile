@@ -6,6 +6,10 @@
 # Omamobile's keyring files, and local.asc when a local key is in use.
 set -euo pipefail
 
+# ALARM_MIRRORLIST (alarm.sh) replaces the tarball's mirrorlist
+if [[ -f /setup/mirrorlist ]]; then
+  install -m644 /setup/mirrorlist /etc/pacman.d/mirrorlist
+fi
 pacman-key --init >/dev/null 2>&1
 pacman-key --populate archlinuxarm >/dev/null 2>&1
 install -m644 /setup/omarchy.gpg /setup/omarchy-trusted /setup/omarchy-revoked \
