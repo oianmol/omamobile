@@ -30,6 +30,12 @@ alarm_install_deps() {
   local info wanted dep install=() missing
   info=$(cat)
   wanted=$(awk '$1 ~ /^(depends|makedepends|checkdepends)$/ {print $3}' <<<"$info" | sed 's/[<>=].*//' | sort -u)
+  # A split package's own names are not dependencies to install: hyprpm
+  # depends on hyprland, which this build is about to make (and an older
+  # hyprland in the repository may no longer be installable)
+  local own
+  own=$(awk '$1 == "pkgname" {print $3}' <<<"$info")
+  wanted=$(comm -23 <(echo "$wanted") <(echo "$own" | sort -u))
   for dep in $wanted; do
     pacman -Sddp --print-format %n "$dep" >/dev/null 2>&1 && install+=("$dep")
   done
